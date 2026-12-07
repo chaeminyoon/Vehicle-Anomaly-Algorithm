@@ -135,4 +135,4 @@ export TRAJECTORY_DATA_DIR=/path/to/trajectory_data   # override default ./data 
 
 - Python 3.9+ (`ultralytics`, `OpenCV`, `TensorFlow/Keras`, `scikit-learn`, `pandas`).
 - Raw CCTV footage, trajectory CSVs, and model weights (`.pt`, `.pth`) are excluded due to size and data-sharing constraints; scripts default to `TRAJECTORY_DATA_DIR` (`./data`).
-- **M.E. Thesis**: *A Study on Improving the Accuracy of Vehicle Anomalous Trajectory Identification Using an LSTM Autoencoder*, Chaemin Yoon (Inha University, 2025) · License: [MIT](LICENSE)
+- **M.E. Thesis**: *A Study on Improving the Accuracy of Vehicle Anomalous Trajectory Identification Using an LSTM Autoencoder*, Cheamin Yoon (Inha University, 2025) · License: [MIT](LICENSE)
