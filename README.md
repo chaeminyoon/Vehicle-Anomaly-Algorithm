@@ -4,203 +4,135 @@
 
 <h1 align="center">Vehicle Trajectory Anomaly Detection</h1>
 
-<p align="center">A method evolution study for detecting abnormal vehicle trajectories from road CCTV footage (LSTM-AE → lane-relative rule scoring, F1 0.25 → 0.85)</p>
+<p align="center">Evolution of a road CCTV anomaly detector from an LSTM autoencoder thesis baseline (F1 0.25) to a lane-relative hybrid rule + AE system (F1 0.85, PR-AUC 0.97).</p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/Python-3.9%2B-blue.svg" alt="Python 3.9+">
   <img src="https://img.shields.io/badge/Detection-YOLOv8-red.svg" alt="YOLOv8">
   <img src="https://img.shields.io/badge/Experiments-%E2%91%A0%20%E2%86%92%20%E2%91%AE-purple.svg" alt="Experiments 1 to 15">
   <img src="https://img.shields.io/badge/F1-0.25%20%E2%86%92%200.85-green.svg" alt="F1 0.25 to 0.85">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="License: MIT"></a>
 </p>
 
-This repository contains the code of a master's thesis that extracts vehicle trajectories from road CCTV footage and identifies **abnormal trajectories (unusual driving patterns)** by learning normal patterns with an LSTM autoencoder — followed by a fifteen-experiment methodology study that evolved the pipeline into a lane-relative rule-scoring system.
+This repository preserves the original M.E. thesis pipeline (Stages 1–5: YOLOv8 vehicle tracking, lateral-histogram lane estimation, road clustering, and an LSTM autoencoder scoring `F1 0.25`) alongside the **15 controlled follow-up experiments** (`6_evaluation/`) that evolved it into a lane-relative rule + LSTM-AE hybrid detector reaching **F1 0.85 / PR-AUC 0.97**.
 
-## Overview
+## Overview & Base Pipeline
 
-- Vehicle trajectories are collected from road CCTV at 40 nationwide locations (sites 11–50) using YOLOv8 detection and tracking
-- Road information (lane count, lane positions, curvature) is estimated from the lateral density histogram of vehicle trajectories (image-based lane detection with DeepLabV3/CLRNet was also explored)
-- Locations are clustered by road characteristics (lane count, average speed, traffic volume) using K-means, DBSCAN, GMM, and hierarchical clustering
-- An LSTM autoencoder learns normal trajectory sequences and flags anomalies by reconstruction error
-- Cluster-specific models are compared against a single unified model to verify the accuracy gain
+- **Trajectory extraction**: YOLOv8 detection and tracking across 40 nationwide CCTV sites (sites 11–50).
+- **Lane & curvature estimation**: Estimates lane counts, lane positions, and curvature from lateral trajectory-density peaks (DeepLabV3/CLRNet image segmentation also tested).
+- **Site clustering & sequence modeling**: Groups sites by lane count, mean speed, and traffic volume (K-means, DBSCAN, GMM, hierarchical), then trains per-cluster and unified LSTM autoencoders over 50-frame sequences.
+- **Controlled evolution (`①`–`⑮`)**: Replaced raw pixel reconstruction scoring with per-site lane-relative features, a 2D direction field, bottom-center box tracking, and matched-false-alarm verification.
 
-## Pipeline
-
-```
+```text
 CCTV footage (sites 11–50)
    │
    ▼
-[1] Trajectory extraction ── YOLOv8 + tracking → per-TrackID (X, Y, Time) CSV
+[1] Trajectory extraction ── YOLOv8 + tracking -> per-TrackID (X, Y, Time) CSV
    │
    ▼
-[2] Lane detection ───────── lane count / road curvature → road-info CSV
+[2] Lane detection ───────── lateral density peaks / curvature -> road-info CSV
    │
    ▼
-[3] Preprocessing ────────── drop short tracks, relative coords, sequences (len 50)
+[3] Preprocessing ────────── filter short tracks, relative coords, 50-step sequences
    │
    ▼
 [4] Location clustering ──── K-means / DBSCAN / GMM / hierarchical
    │
    ▼
-[5] LSTM autoencoder ─────── learn normal patterns → reconstruction-error anomaly score
+[5] Baseline LSTM-AE ─────── normal sequence reconstruction error (F1 0.25)
    │
    ▼
-[6] Evaluation ───────────── synthetic anomaly test sets, per-method accuracy
+[6] 15-Experiment Evolution ── lane-relative rules + AE hybrid + matched-FP verification (F1 0.85)
 ```
 
-## Directory layout
+## Directory Layout
 
 | Directory | Contents |
 |---|---|
 | `1_trajectory_extraction/` | YOLOv8 vehicle detection/tracking, trajectory CSV generation and validation |
-| `2_lane_detection/` | Lane detection, lane counting, curvature estimation, labeling tools |
-| `3_preprocessing/` | Trajectory preprocessing (sequencing, coordinate transforms), road-info joins |
-| `4_clustering/` | Location clustering (K-means, DBSCAN, GMM, hierarchical) and per-cluster models |
-| `5_lstm_autoencoder/` | LSTM autoencoder model definition and training |
-| `6_evaluation/` | Synthetic anomaly generators, accuracy comparison, improvement experiments ①–⑮ |
-| `docs/` | Analysis report, roadmap, research journey, result figures |
+| `2_lane_detection/` | Lateral-histogram lane detection, lane counting, curvature estimation, labeling tools |
+| `3_preprocessing/` | Trajectory sequencing, coordinate transforms, road-info joins |
+| `4_clustering/` | Road-profile clustering and per-cluster LSTM-AE training |
+| `5_lstm_autoencoder/` | TensorFlow/Keras LSTM autoencoder architecture and training scripts |
+| `6_evaluation/` | Synthetic anomaly benchmark, comparative accuracy, and experiments `①`–`⑮` |
+| `docs/` | Detailed Korean reports ([ANALYSIS.md](docs/ANALYSIS.md), [ROADMAP.md](docs/ROADMAP.md), [JOURNEY.md](docs/JOURNEY.md)) & figures |
 
-## Verification & methodology evolution
+## Verification & Methodology Evolution (`①`–`⑮`)
 
-Every pipeline stage was re-run on real data, then improved through fifteen documented
-experiments — including negative results and one retraction. Each experiment runs the
-same six-stage loop; stage 4 (matched-false-alarm verification) exists because the
-headline metric alone approved two "improvements" that were illusions:
+Every stage was re-run on real trajectories and iterated through 15 controlled experiments, including negative results and one small-sample retraction. Stage 4 (matched-false-alarm verification) was added because raw F1 alone falsely approved two changes that merely loosened thresholds:
 
 ![Experiment process](docs/analysis/01_experiment_process.png)
 
-- **Detailed results and figures:** [docs/ANALYSIS.md](docs/ANALYSIS.md) (Korean)
-- **Status and future plans:** [docs/ROADMAP.md](docs/ROADMAP.md) (Korean)
-- **The research journey, told as a story:** [docs/JOURNEY.md](docs/JOURNEY.md) (Korean)
+### Full Experiment Summary
 
-### Experiment summary
-
-On a synthetic anomaly benchmark (wrong-way, lane-cross, sudden-stop, zigzag),
-the final configuration reaches **F1 0.25 → 0.85** versus the thesis baseline
-(LSTM-AE reconstruction error), measured on the enlarged evaluation set:
+Measured on the enlarged synthetic anomaly benchmark (wrong-way, lane-cross, sudden-stop, zigzag) against the thesis LSTM-AE baseline:
 
 | # | Experiment | Verdict |
 |---|---|---|
-| ① | Per-location normalization (removes scale bias) | ✅ |
-| ② | Per-location thresholds | ✅ |
-| ③ | Synthetic anomaly benchmark (quantitative evaluation) | ✅ |
-| ④ | Lane-relative features + 2D direction field (F1 0.25→0.67) | ✅ |
-| ⑥ | Input-quality stack (only smoothing helps) | ⚠️ partial |
-| ⑦ | Bottom-center re-extraction → **adopted config A2** | ✅ |
-| ⑧ | Measured homography from satellite correspondences (metric units) | ⚠️ physical units only |
-| ⑩ | Lane-cross feature `cross_flow` (direction-field-perpendicular drift, 11→47%) | ✅ adopted |
-| ⑪ | Hybrid score: rules + LSTM-AE (complementary — AE recovers zigzag, F1 0.81→0.85) | ✅ adopted (F1 0.85) |
-| ⑫ | EVT/POT dynamic thresholds (GPD tail fit; threshold = f(false-alarm rate q), FP 11→7, 3–7× less anchor-sensitive) | ⚠️ conditional — ops/scale-out alternative |
-| ⑬ | Prediction-based anomaly score (seq2seq): r=0.86 with AE — sees the same anomalies, blind to wrong-way (1%) | ❌ rejected — pick score sources by violated invariant |
-| ⑭ | Fusion topology × operating point: OR-fusion's "F1 0.88" unmasked as false-alarm-budget illusion; operating curve recorded (q85: F1 0.92, FPR 18%) | ✅ methodology adopted (config unchanged) |
-| ⑮ | AE training budget 10→60 epochs: apparent F1 0.85→0.89 is the same illusion — operating curves overlap, PR-AUC +0.006 | ❌ rejected — second proof of the matched-FP rule |
+| ① | Per-location normalization (removes camera scale bias) | ✅ adopted |
+| ② | Per-location normal calibration thresholds | ✅ adopted |
+| ③ | Quantitative synthetic anomaly benchmark | ✅ adopted |
+| ④ | Lane-relative features + 2D direction field (`F1 0.25 -> 0.67`) | ✅ adopted |
+| ⑤ | Vanishing-point automatic perspective rectification (amplified tracking jitter; net loss) | ❌ rejected |
+| ⑥ | Input-quality stack (Savitzky-Golay smoothing helped; outlier/interpolation rejected) | ⚠️ partial |
+| ⑦ | Bottom-center re-extraction + paired test -> **adopted config A2** | ✅ adopted |
+| ⑧ | Measured homography from satellite correspondences (metric speed/offset units) | ⚠️ physical units only |
+| ⑨ | Curved centerline coordinates + 4x larger eval set (`24`/cell; retracted small-sample ⑧ detection gain) | ❌ rejected (methodology) |
+| ⑩ | Direction-field-perpendicular `cross_flow` feature (lane-cross `11 -> 47%`) | ✅ adopted |
+| ⑪ | Hybrid score: 6 rules + LSTM-AE (`AE` recovers zigzag; `F1 0.81 -> 0.85`) | ✅ adopted (F1 0.85) |
+| ⑫ | EVT/POT dynamic thresholds (`GPD` tail fit, `FP 11 -> 7`, `3–7x` less anchor-sensitive) | ⚠️ conditional ops option |
+| ⑬ | Prediction-based score (`seq2seq`: `r=0.86` with AE, blind to wrong-way `1%`) | ❌ rejected |
+| ⑭ | Fusion topology x operating point: unmasked OR-fusion `F1 0.88` as looser FP budget (`q85: F1 0.92, FPR 18%`) | ✅ methodology adopted |
+| ⑮ | AE training budget `10 -> 60` epochs (`F1 0.85 -> 0.89` reduced to threshold shift; `PR-AUC +0.006`) | ❌ rejected |
 
-**Adopted configuration (A2+D3+hybrid):** image coordinates + bottom-center point +
-Savitzky-Golay smoothing + straight lane model + 6-feature rule scoring
-(wrong-way alignment, offset stats, `cross_flow`, `osc`) fused with LSTM-AE
-reconstruction error (per-location z-normalized mean) —
-**F1 0.85 / PR-AUC 0.97** on the enlarged evaluation set.
+**Adopted configuration (`A2 + D3 + hybrid`)**: image coordinates + bottom-center tracking + Savitzky-Golay smoothing + straight lane model + 6-feature rule score fused via per-site z-normalized mean with LSTM-AE reconstruction error, achieving **F1 0.85 / PR-AUC 0.97**.
 
-### Performance evolution
+### Performance Evolution
 
 | Method | F1 | Note |
-|---|---|---|
-| LSTM-AE reconstruction error (thesis baseline) | 0.25 | misses most behavioral anomalies |
-| + lane-relative features + 2D direction field (④) | 0.67 | switch to rule-based scoring |
+|---|---:|---|
+| LSTM-AE reconstruction error (thesis baseline) | 0.25 | Misses most behavioral anomalies |
+| + lane-relative features + 2D direction field (④) | 0.67 | Switch to rule-based scoring |
 | + trajectory smoothing (⑥) | 0.69 | |
-| + bottom-center re-extraction (⑦) | 0.70 | adopted config A2 |
-| + cross_flow / osc features (⑩) | 0.81 | lane-cross 11→47% |
-| + LSTM-AE hybrid mean (⑪) | **0.85** | AE complements zigzag (40→70%) |
+| + bottom-center re-extraction (⑦) | 0.70 | Adopted config `A2` |
+| + `cross_flow` / `osc` features (⑩) | 0.81 | Lane-cross `11 -> 47%` |
+| + LSTM-AE hybrid mean (⑪) | **0.85** | AE complements zigzag (`40 -> 70%`) |
 
-Per-type detection (final config, q95): **wrong-way 100% · sudden-stop 89% · zigzag 70% · lane-cross 46%** *(47% rule-only → 46% after hybrid z-score fusion)*
-
-The q95 operating point (nominal 5% false-alarm rate) is a deployment choice, not the
-score's ceiling: the same score reaches **F1 0.92 (recall 0.93, lane-cross 79%,
-zigzag 91%) at q85 / FPR 18%** — roughly 1.5%p of recall per 1%p of false-alarm
-budget (experiment ⑭'s operating curve).
+Per-type detection at `q95` (nominal 5% FPR): **wrong-way 100% · sudden-stop 89% · zigzag 70% · lane-cross 46%** *(47% rule-only -> 46% after hybrid z-score fusion)*. At `q85` (18% FPR), the same score reaches **F1 0.92** (recall `0.93`, lane-cross `79%`, zigzag `91%`).
 
 ![Method evolution](docs/analysis/00_method_evolution.png)
 
-### Key result figures
-
-The turning point — direction-field rule scoring decisively beats LSTM-AE
-reconstruction error (experiment ④):
+### Key Figures & Findings
 
 ![Rule-based vs LSTM-AE](docs/analysis/10_rule_based_eval.png)
 
-The `cross_flow` feature that cracked the hardest anomaly type — accumulating only
-the displacement component perpendicular to the 2D direction field measures "how
-many lanes were crossed" immune to road curvature (experiment ⑩, lane-cross 11→47%):
-
 ![Lane-cross features](docs/analysis/16_lane_cross_features_eval.png)
-
-Two "improvements" that beat F1 0.85 — OR-fusion (0.88) and a 6× larger AE training
-budget (0.89) — both unmasked as the *same* illusion: they silently spend more
-false-alarm budget, and at any matched budget the adopted configuration wins
-(experiments ⑭⑮). Matched-FP comparison is now a standard step:
 
 ![Fusion operating point](docs/analysis/20_fusion_operating_point.png)
 
-### Key lessons
+1. **Check coordinate-frame bias first**: All 37 unified-model alerts came from a single camera; it learned image resolution rather than driving behavior (`①`–`②`).
+2. **Domain rules beat reconstruction on structural violations, while AE complements oscillations**: Rules dominate wrong-way and `cross_flow`, while AE recovers high-frequency zigzag (`④`, `⑩`, `⑪`).
+3. **Geometric rectification amplifies tracking noise**: Both automatic (`⑤`–`⑦`) and measured (`⑧`–`⑨`) homography hurt detection because image-plane compression acted as implicit normalization; measured homography remains useful for metric units (`km/h`, `m`).
+4. **Match false-alarm budgets and sample sizes**: Gains from `6` anomalies/cell failed at `24`/cell (`⑨`), and both OR-fusion (`0.88`) and 60-epoch AE (`0.89`) collapsed at matched FPR (`⑭`, `⑮`).
+5. **Avoid folding distance features & match scores to invariants**: Nearest-lane distance folds to zero after crossing multiple lanes (fixed by `cross_flow` against the 2D direction field, `⑩`), and `seq2seq` prediction error proved blind to geometrically valid wrong-way tracks (`⑬`).
 
-1. **Suspect coordinate-frame bias before believing the model** — all 37 anomalies from the unified model landed at a single site; it had learned camera resolution, not driving behavior (①②).
-2. **Plausible visualizations are not evidence** — labeled quantitative evaluation revealed F1 0.25; every later improvement is judged on that benchmark (③).
-3. **Domain knowledge works faster as features and rules — but the autoencoder earns its keep as a complement** — rules dominate wrong-way and lane-cross while AE reconstruction error recovers oscillatory anomalies the rules miss; fusing the two z-scores lifts F1 0.81→0.85 (④⑪).
-4. **Geometric rectification amplifies noise along with signal** — both automatic and measured perspective correction were net losses for detection; perspective compression in image coordinates acts as implicit normalization. Measured homography remains valuable for physical units (km/h, meters) (⑤–⑨).
-5. **Evaluation-set size decides verdicts** — "improvements" seen with 6 anomalies per cell (17%p quantum) failed to replicate at 24 per cell and were retracted (⑨).
-6. **Watch out for folding features** — distance-to-nearest-lane collapses to zero after a multi-lane cross; redefining the feature against the direction field fixed it (⑩).
-7. **Never compare detectors without matching the false-alarm budget** — two unrelated "improvements" (OR-fusion F1 0.88, longer AE training F1 0.89) both reduced to silently looser thresholds; at matched FP the adopted config dominated both. Threshold-free metrics (PR-AUC) and operating curves are now part of every verdict (⑭⑮).
-8. **Pick anomaly-score sources by the invariant they violate** — prediction error tracks physical smoothness, reconstruction error tracks pattern typicality, rules track lane conformance. The seq2seq predictor correlated 0.86 with AE (same anomalies) and was structurally blind to wrong-way driving (⑬).
+## Visual Examples (Site 11)
 
-Key scripts live in [`6_evaluation/`](6_evaluation/): `synthetic_anomaly_eval.py`,
-`lane_relative_rule_eval.py`, `homography_rectification_eval.py`, `input_quality_eval.py`,
-`bottom_center_eval.py`, `measured_homography_eval.py`, `curved_centerline_eval.py`,
-`lane_cross_features_eval.py`, `hybrid_score_eval.py`, `evt_threshold_eval.py`,
-`prediction_score_eval.py`, `fusion_operating_point_eval.py`,
-`ae_training_budget_eval.py` (`method_evolution_figure.py` renders the summary
-figure). Hand-labeled satellite correspondence points are in
-[`6_evaluation/homography_gt/`](6_evaluation/homography_gt/); the annotation-tool
-generator is `make_correspondence_tool.py`, and bottom-center re-extraction is
-`1_trajectory_extraction/trajectory_yolo8_bottomcenter.py`.
-
-## Result examples
-
-All three figures are produced from real site-11 CCTV trajectories by
-`6_evaluation/result_example_figures.py`.
-
-**What the pipeline builds from raw trajectories** — 354 tracks, the lane
-centerlines detected from their lateral density histogram (right panel: each
-peak is a lane), and the 2D direction field that powers the wrong-way and
-`cross_flow` rules:
+Generated from real site-11 CCTV tracks via `6_evaluation/result_example_figures.py`:
 
 ![Trajectories and lane model](docs/images/example_trajectories_lanes.png)
 
-**What it is asked to find** — the four synthetic anomaly types injected on
-real tracks (arrows show travel direction; note the wrong-way track is
-geometrically identical to normal traffic):
-
 ![Anomaly types](docs/images/example_anomaly_types.png)
-
-**How the decision is made** — every track's hybrid score (rule z + AE z mean)
-against the per-site thresholds calibrated on training normals only. Wrong-way
-and sudden-stop separate by an order of magnitude; the misses concentrate in
-low-amplitude lane-cross and zigzag tracks that overlap normal traffic:
 
 ![Detection example](docs/images/example_detection.png)
 
-## Environment
+## Environment & Thesis
 
 ```bash
 pip install -r requirements.txt
+export TRAJECTORY_DATA_DIR=/path/to/trajectory_data   # override default ./data path
 ```
 
-- Python 3.9+
-- Key libraries: ultralytics (YOLOv8), OpenCV, TensorFlow/Keras, scikit-learn, pandas
-
-> **Note:** raw CCTV footage, trajectory CSVs, and trained weights (`.pt`, `.pth`) are
-> not included due to size and data-sharing constraints. Data paths inside the scripts
-> are hard-coded to the original environment and need local adjustment.
-
-## Thesis
-
-- **Title:** A Study on Improving the Accuracy of Vehicle Anomalous Trajectory Identification Using an LSTM Autoencoder
-- **Author:** Chaemin Yoon (master's thesis)
+- Python 3.9+ (`ultralytics`, `OpenCV`, `TensorFlow/Keras`, `scikit-learn`, `pandas`).
+- Raw CCTV footage, trajectory CSVs, and model weights (`.pt`, `.pth`) are excluded due to size and data-sharing constraints; scripts default to `TRAJECTORY_DATA_DIR` (`./data`).
+- **M.E. Thesis**: *A Study on Improving the Accuracy of Vehicle Anomalous Trajectory Identification Using an LSTM Autoencoder*, Chaemin Yoon (Inha University, 2025) · License: [MIT](LICENSE)
