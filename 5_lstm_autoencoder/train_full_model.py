@@ -1,11 +1,14 @@
+import os
 import numpy as np
 import pandas as pd
 from sklearn.preprocessing import MinMaxScaler
 from tensorflow.keras.models import Sequential
 from tensorflow.keras.layers import LSTM, RepeatVector, TimeDistributed, Dense
 
+DATA_DIR = os.environ.get("TRAJECTORY_DATA_DIR", "./data")
+
 # 데이터 불러오기
-data = pd.read_csv('/home/cmyoon/personal/0930/non_outlier_data.csv')
+data = pd.read_csv(os.path.join(DATA_DIR, 'non_outlier_data.csv'))
 
 # 사용할 특성 선택
 data = data[['StationID','TrackID','Time', 'X', 'Y']]
@@ -82,4 +85,4 @@ model_total.fit(
 )
 
 # 모델 저장
-model_total.save('/home/cmyoon/personal/0930/model_total.h5')
+model_total.save(os.path.join(DATA_DIR, 'model_total.h5'))

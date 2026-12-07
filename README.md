@@ -111,7 +111,7 @@ reconstruction error (per-location z-normalized mean) —
 | + cross_flow / osc features (⑩) | 0.81 | lane-cross 11→47% |
 | + LSTM-AE hybrid mean (⑪) | **0.85** | AE complements zigzag (40→70%) |
 
-Per-type detection (final config, q95): **wrong-way 100% · sudden-stop 89% · zigzag 70% · lane-cross 46%**
+Per-type detection (final config, q95): **wrong-way 100% · sudden-stop 89% · zigzag 70% · lane-cross 46%** *(47% rule-only → 46% after hybrid z-score fusion)*
 
 The q95 operating point (nominal 5% false-alarm rate) is a deployment choice, not the
 score's ceiling: the same score reaches **F1 0.92 (recall 0.93, lane-cross 79%,

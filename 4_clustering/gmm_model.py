@@ -1,11 +1,14 @@
+import os
 import numpy as np
 import pandas as pd
 from sklearn.preprocessing import MinMaxScaler
 from tensorflow.keras.models import Sequential
 from tensorflow.keras.layers import LSTM, RepeatVector, TimeDistributed, Dense
 
+DATA_DIR = os.environ.get("TRAJECTORY_DATA_DIR", "./data")
+
 # 데이터 불러오기
-data = pd.read_csv('/home/cmyoon/personal/0930/non_outlier_data.csv')
+data = pd.read_csv(os.path.join(DATA_DIR, 'non_outlier_data.csv'))
 
 # 사용할 특성 선택
 data = data[['StationID','TrackID','Time', 'X', 'Y']]
@@ -105,7 +108,7 @@ for cluster_id, station_ids in gmm_clusters.items():
     cluster_model.fit(cluster_sequences, cluster_sequences, epochs=10, batch_size=32, shuffle=False, validation_split=0.1)
 
     # 군집별 모델 저장
-    model_filename = f'/home/cmyoon/personal/0930/gmm_model_{cluster_id}.h5'
+    model_filename = os.path.join(DATA_DIR, f'gmm_model_{cluster_id}.h5')
     cluster_model.save(model_filename)
 
     # 모델을 딕셔너리에 저장 (필요한 경우)

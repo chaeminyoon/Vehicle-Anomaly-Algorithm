@@ -21,9 +21,10 @@ def process_video(i):
         model = YOLO('yolov8l.pt')
         model.to(device)
 
-        video_path = f'/home/cmyoon/personal/trajectory_project/video1/{i}.mp4'
-        output_path = f'/home/cmyoon/personal/trajectory_project/video1/trajectory1/track_history_{i}.csv'
-        temp_output_path = f'/home/cmyoon/personal/trajectory_project/video1/trajectory1/temp_track_history_{i}.csv'
+        data_dir = os.environ.get("TRAJECTORY_DATA_DIR", "./data")
+        video_path = os.path.join(data_dir, f"{i}.mp4")
+        output_path = os.path.join(data_dir, "trajectory1", f"track_history_{i}.csv")
+        temp_output_path = os.path.join(data_dir, "trajectory1", f"temp_track_history_{i}.csv")
 
         cap = cv2.VideoCapture(video_path)
         fps = cap.get(cv2.CAP_PROP_FPS)
