@@ -8,9 +8,6 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Python-3.9%2B-blue.svg" alt="Python 3.9+">
-  <img src="https://img.shields.io/badge/Detection-YOLOv8-red.svg" alt="YOLOv8">
-  <img src="https://img.shields.io/badge/Experiments-%E2%91%A0%20%E2%86%92%20%E2%91%AE-purple.svg" alt="Experiments 1 to 15">
-  <img src="https://img.shields.io/badge/F1-0.25%20%E2%86%92%200.85-green.svg" alt="F1 0.25 to 0.85">
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="License: MIT"></a>
 </p>
 
@@ -69,21 +66,21 @@ Measured on the enlarged synthetic anomaly benchmark (wrong-way, lane-cross, sud
 
 | # | Experiment | Verdict |
 |---|---|---|
-| ① | Per-location normalization (removes camera scale bias) | ✅ adopted |
-| ② | Per-location normal calibration thresholds | ✅ adopted |
-| ③ | Quantitative synthetic anomaly benchmark | ✅ adopted |
-| ④ | Lane-relative features + 2D direction field (`F1 0.25 -> 0.67`) | ✅ adopted |
-| ⑤ | Vanishing-point automatic perspective rectification (amplified tracking jitter; net loss) | ❌ rejected |
-| ⑥ | Input-quality stack (Savitzky-Golay smoothing helped; outlier/interpolation rejected) | ⚠️ partial |
-| ⑦ | Bottom-center re-extraction + paired test -> **adopted config A2** | ✅ adopted |
-| ⑧ | Measured homography from satellite correspondences (metric speed/offset units) | ⚠️ physical units only |
-| ⑨ | Curved centerline coordinates + 4x larger eval set (`24`/cell; retracted small-sample ⑧ detection gain) | ❌ rejected (methodology) |
-| ⑩ | Direction-field-perpendicular `cross_flow` feature (lane-cross `11 -> 47%`) | ✅ adopted |
-| ⑪ | Hybrid score: 6 rules + LSTM-AE (`AE` recovers zigzag; `F1 0.81 -> 0.85`) | ✅ adopted (F1 0.85) |
-| ⑫ | EVT/POT dynamic thresholds (`GPD` tail fit, `FP 11 -> 7`, `3–7x` less anchor-sensitive) | ⚠️ conditional ops option |
-| ⑬ | Prediction-based score (`seq2seq`: `r=0.86` with AE, blind to wrong-way `1%`) | ❌ rejected |
-| ⑭ | Fusion topology x operating point: unmasked OR-fusion `F1 0.88` as looser FP budget (`q85: F1 0.92, FPR 18%`) | ✅ methodology adopted |
-| ⑮ | AE training budget `10 -> 60` epochs (`F1 0.85 -> 0.89` reduced to threshold shift; `PR-AUC +0.006`) | ❌ rejected |
+| ① | Per-location normalization (removes camera scale bias) | adopted |
+| ② | Per-location normal calibration thresholds | adopted |
+| ③ | Quantitative synthetic anomaly benchmark | adopted |
+| ④ | Lane-relative features + 2D direction field (`F1 0.25 -> 0.67`) | adopted |
+| ⑤ | Vanishing-point automatic perspective rectification (amplified tracking jitter; net loss) | rejected |
+| ⑥ | Input-quality stack (Savitzky-Golay smoothing helped; outlier/interpolation rejected) | partial |
+| ⑦ | Bottom-center re-extraction + paired test -> **adopted config A2** | adopted |
+| ⑧ | Measured homography from satellite correspondences (metric speed/offset units) | physical units only |
+| ⑨ | Curved centerline coordinates + 4x larger eval set (`24`/cell; retracted small-sample ⑧ detection gain) | rejected (methodology) |
+| ⑩ | Direction-field-perpendicular `cross_flow` feature (lane-cross `11 -> 47%`) | adopted |
+| ⑪ | Hybrid score: 6 rules + LSTM-AE (`AE` recovers zigzag; `F1 0.81 -> 0.85`) | adopted (F1 0.85) |
+| ⑫ | EVT/POT dynamic thresholds (`GPD` tail fit, `FP 11 -> 7`, `3–7x` less anchor-sensitive) | conditional ops option |
+| ⑬ | Prediction-based score (`seq2seq`: `r=0.86` with AE, blind to wrong-way `1%`) | rejected |
+| ⑭ | Fusion topology x operating point: unmasked OR-fusion `F1 0.88` as looser FP budget (`q85: F1 0.92, FPR 18%`) | methodology adopted |
+| ⑮ | AE training budget `10 -> 60` epochs (`F1 0.85 -> 0.89` reduced to threshold shift; `PR-AUC +0.006`) | rejected |
 
 **Adopted configuration (`A2 + D3 + hybrid`)**: image coordinates + bottom-center tracking + Savitzky-Golay smoothing + straight lane model + 6-feature rule score fused via per-site z-normalized mean with LSTM-AE reconstruction error, achieving **F1 0.85 / PR-AUC 0.97**.
 
